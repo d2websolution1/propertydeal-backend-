@@ -335,11 +335,17 @@ export const activateUserPlan = async (req, res) => {
     }
 
     const { planName, listingLimit, validityDays, featuredLimit, price } = req.body;
-    const days = Number(validityDays) || 30;
-    const limit = Number(listingLimit) || 5;
+    const resolvedPlan = resolvePlanDetails(planName || 'Free Starter (30 Days)', price, validityDays);
+    const days = Number(validityDays) || resolvedPlan.days || 30;
+    const limit = Number(listingLimit) || resolvedPlan.limit || 2;
     const featured = Number(featuredLimit) || 0;
-    const expiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
-    const chosenPlan = planName || 'Gold Owner Plan (60 Days)';
+    const chosenPlan = planName || resolvedPlan.name;
+    // Start expiry only if user already has a listing, or if admin activates a paid plan
+    const hasStarted = Boolean(user.planStartedAt);
+    const isFreeDefault = chosenPlan.toLowerCase().includes('free') || chosenPlan.toLowerCase().includes('starter');
+    const expiresAt = (!isFreeDefault || hasStarted)
+      ? new Date(Date.now() + days * 24 * 60 * 60 * 1000)
+      : null;
 
     const userDocId = user._id || user.id;
 
@@ -414,7 +420,7 @@ export const activateUserPlan = async (req, res) => {
     // Also record completed payment for Admin audit & billing
     try {
       const txId = `ACT-${Date.now().toString(36).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`;
-      const validUserType = ['Owner', 'Dealer / Agent', 'Builder', 'Client', 'Buyer'].includes(user.userType)
+      const validUserType = ['Owner', 'Dealer / Agent', 'Client', 'Buyer'].includes(user.userType)
         ? user.userType
         : 'Owner';
 

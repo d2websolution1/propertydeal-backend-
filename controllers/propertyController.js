@@ -4,6 +4,7 @@ import Property from '../models/Property.js';
 import User from '../models/User.js';
 import { Op } from 'sequelize';
 import jwt from 'jsonwebtoken';
+import { resolvePlanDetails } from '../utils/planHelper.js';
 
 // GET /api/properties
 export const getPublicProperties = async (req, res) => {
@@ -770,7 +771,7 @@ export const postPublicProperty = async (req, res) => {
     if (postingUser) {
       if (!postingUser.planStartedAt) {
         const now = new Date();
-        const planDays = cleanSelectedPlan?.days || 30;
+        const planDays = resolvePlanDetails(postingUser.activePlan).days || cleanSelectedPlan?.days || 30;
         const expires = new Date(now.getTime() + planDays * 24 * 60 * 60 * 1000);
         await User.findByIdAndUpdate(postingUser._id, {
           planStartedAt: now,

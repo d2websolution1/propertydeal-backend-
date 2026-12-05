@@ -72,8 +72,8 @@ export const register = async (req, res) => {
 
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    const resolvedUserType = ['Owner', 'Dealer / Agent', 'Builder'].includes(userType) ? userType : 'Owner';
-    const resolvedPlan = req.body.activePlan || (resolvedUserType === 'Dealer / Agent' ? 'Pro Agent Plan' : 'Free Starter (30 Days)');
+    const resolvedUserType = ['Owner', 'Dealer / Agent'].includes(userType) ? userType : 'Owner';
+    const resolvedPlan = 'Free Starter (30 Days)';
     // Plan starts only when first property listing is posted!
     const planStartedAt = null;
     const planExpiresAt = null;
@@ -92,8 +92,8 @@ export const register = async (req, res) => {
       userType: resolvedUserType,
       role: resolvedRole,
       activePlan: resolvedPlan,
-      listingLimit: resolvedUserType === 'Dealer / Agent' ? 50 : 2,
-      featuredLimit: resolvedUserType === 'Dealer / Agent' ? 5 : 0,
+      listingLimit: 2,
+      featuredLimit: 0,
       planStartedAt,
       planExpiresAt,
     });
@@ -408,8 +408,10 @@ export const verifyOtp = async (req, res) => {
       const clientName = (name || storedRecord.name || cleanEmail.split('@')[0]).trim();
       const clientPassword = password || storedRecord.password || `pd_${Math.random().toString(36).substring(2, 10)}`;
       const hashedPassword = await bcrypt.hash(clientPassword, 10);
-      const chosenUserType = userType || storedRecord.userType || 'Owner';
-      const chosenPlan = activePlan || (chosenUserType === 'Dealer / Agent' ? 'Pro Agent Plan (90 Days)' : 'Free Starter (30 Days)');
+      const chosenUserType = ['Owner', 'Dealer / Agent'].includes(userType || storedRecord.userType)
+        ? (userType || storedRecord.userType)
+        : 'Owner';
+      const chosenPlan = 'Free Starter (30 Days)';
 
       const nameParts = clientName.split(' ');
       const firstName = nameParts[0] || '';
@@ -427,8 +429,8 @@ export const verifyOtp = async (req, res) => {
         userType: chosenUserType,
         role: assignedRole,
         activePlan: chosenPlan,
-        listingLimit: chosenUserType === 'Dealer / Agent' ? 50 : 2,
-        featuredLimit: chosenUserType === 'Dealer / Agent' ? 5 : 0,
+        listingLimit: 2,
+        featuredLimit: 0,
         planStartedAt: null, // Subscription activates ONLY on 1st property listing!
         planExpiresAt: null,
       });
@@ -715,7 +717,7 @@ export const mobileRegister = async (req, res) => {
       email: generatedEmail,
       phone: withPlus91,
       password: hashedPassword,
-      userType: ['Owner', 'Dealer / Agent', 'Builder'].includes(userType) ? userType : 'Owner',
+      userType: ['Owner', 'Dealer / Agent'].includes(userType) ? userType : 'Owner',
       role: role === 'vendor' ? 'vendor' : 'user',
       isProfileCompleted: true,
     });

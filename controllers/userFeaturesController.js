@@ -124,7 +124,7 @@ export const adminUpdateAgentStatus = async (req, res) => {
     }
 
     if (userType) {
-      user.userType = ['Owner', 'Dealer / Agent', 'Builder'].includes(userType) ? userType : user.userType;
+      user.userType = ['Owner', 'Dealer / Agent'].includes(userType) ? userType : user.userType;
     }
 
     if (typeof isVerifiedAgent === 'boolean') {

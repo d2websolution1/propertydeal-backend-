@@ -35,7 +35,7 @@ export const PLAN_PRESETS = [
 
 /**
  * Accurately resolve plan details (name, price label, price number, validity days, listing limit)
- * from plan name and optional explicit price/days.
+ * strictly within the 3 standardized plans.
  */
 export function resolvePlanDetails(planName, explicitPrice, explicitDays) {
   const name = String(planName || '').trim();
@@ -60,7 +60,7 @@ export function resolvePlanDetails(planName, explicitPrice, explicitDays) {
       ? Number(explicitDays)
       : (pNum >= 999 ? 270 : pNum >= 499 ? 90 : 30);
     return {
-      name,
+      name: pNum >= 999 ? 'Pro Plan (270 Days)' : pNum >= 499 ? 'Gold Plan (90 Days)' : 'Free Starter (30 Days)',
       price: `₹${pNum}`,
       priceNum: pNum,
       days: dNum,
@@ -70,7 +70,7 @@ export function resolvePlanDetails(planName, explicitPrice, explicitDays) {
   }
 
   // 3. Pro Plan: ₹999 for 30 listings, 9 months (270 days)
-  if (lower.includes('999') || lower.includes('pro') || lower.includes('270') || lower.includes('9 month') || lower.includes('standard agent')) {
+  if (lower.includes('999') || lower.includes('pro plan') || lower.includes('270') || lower.includes('9 month')) {
     return {
       name: 'Pro Plan (270 Days)',
       price: '₹999',
@@ -82,7 +82,7 @@ export function resolvePlanDetails(planName, explicitPrice, explicitDays) {
   }
 
   // 4. Gold Plan: ₹499 for 10 listings, 3 months (90 days)
-  if (lower.includes('499') || lower.includes('gold') || lower.includes('90') || lower.includes('3 month') || lower.includes('owner plan (60')) {
+  if (lower.includes('499') || lower.includes('gold') || lower.includes('3 month') || lower === 'gold plan (90 days)') {
     return {
       name: 'Gold Plan (90 Days)',
       price: '₹499',
@@ -93,13 +93,13 @@ export function resolvePlanDetails(planName, explicitPrice, explicitDays) {
     };
   }
 
-  // Fallback
+  // Fallback to default Free Starter
   return {
-    name: name || 'Gold Plan (90 Days)',
-    price: '₹499',
-    priceNum: 499,
-    days: 90,
-    limit: 10,
-    isFree: false,
+    name: 'Free Starter (30 Days)',
+    price: '₹0',
+    priceNum: 0,
+    days: 30,
+    limit: 2,
+    isFree: true,
   };
 }
