@@ -58,6 +58,7 @@ import adminNavMenuRoutes from './routes/adminNavMenuRoutes.js';
 import subscriptionRoutes from './routes/subscriptionRoutes.js';
 import userRoutes from './routes/userRoutes.js';
 import authorityRoutes from './routes/authorityRoutes.js';
+import { publicFilterRouter, adminFilterRouter } from './routes/filterRoutes.js';
 
 dotenv.config();
 
@@ -130,6 +131,10 @@ app.use('/api/admin/subscriptions', adminBillingRoutes);
 // ── Locations Management (Cities & Areas) ──
 app.use('/api/locations', locationRoutes);
 app.use('/api/admin/locations', adminLocationRoutes);
+
+// ── Search Filter Settings (BHK, Furnishing, SubArea/Township toggles) ──
+app.use('/api/filters', publicFilterRouter);
+app.use('/api/admin/filters', adminFilterRouter);
 
 // ── Navigation Menus (Header Dropdowns: Buyers & Tenants) ──
 app.use('/api/nav-menus', navMenuRoutes);

@@ -110,8 +110,8 @@ export const getPublicProperties = async (req, res) => {
       });
     }
 
-    // Sub Area / Township matching (Multiselect support)
-    const subAreaQuery = req.query.subArea || req.query.subAreas || req.query.township;
+    // Sub Area matching (Independent Multiselect)
+    const subAreaQuery = req.query.subArea || req.query.subAreas;
     if (subAreaQuery && subAreaQuery !== 'all') {
       const subAreaList = (Array.isArray(subAreaQuery) ? subAreaQuery : String(subAreaQuery).split(','))
         .map((s) => s.trim())
@@ -120,8 +120,27 @@ export const getPublicProperties = async (req, res) => {
         andConditions.push({
           [Op.or]: [
             ...subAreaList.map((s) => ({ subAreas: { [Op.like]: `%${s}%` } })),
-            ...subAreaList.map((s) => ({ projectName: { [Op.like]: `%${s}%` } })),
+            ...subAreaList.map((s) => ({ locality: { [Op.like]: `%${s}%` } })),
+            ...subAreaList.map((s) => ({ areas: { [Op.like]: `%${s}%` } })),
             ...subAreaList.map((s) => ({ address: { [Op.like]: `%${s}%` } })),
+          ],
+        });
+      }
+    }
+
+    // Township matching (Independent Multiselect, enabled after Sub Area)
+    const townshipQuery = req.query.township || req.query.townships;
+    if (townshipQuery && townshipQuery !== 'all') {
+      const townshipList = (Array.isArray(townshipQuery) ? townshipQuery : String(townshipQuery).split(','))
+        .map((s) => s.trim())
+        .filter(Boolean);
+      if (townshipList.length > 0) {
+        andConditions.push({
+          [Op.or]: [
+            ...townshipList.map((t) => ({ projectName: { [Op.like]: `%${t}%` } })),
+            ...townshipList.map((t) => ({ subAreas: { [Op.like]: `%${t}%` } })),
+            ...townshipList.map((t) => ({ address: { [Op.like]: `%${t}%` } })),
+            ...townshipList.map((t) => ({ title: { [Op.like]: `%${t}%` } })),
           ],
         });
       }
@@ -129,16 +148,49 @@ export const getPublicProperties = async (req, res) => {
 
     const bedroomQuery = bedrooms || bhk;
     if (bedroomQuery && bedroomQuery !== 'all') {
+      const cleanBhk = String(bedroomQuery).trim();
+      const numMatch = cleanBhk.match(/\d+/);
+      const numDigit = numMatch ? numMatch[0] : '';
+      const bhkOrs = [
+        { bhk: { [Op.like]: `%${cleanBhk}%` } },
+        { bedrooms: { [Op.like]: `%${cleanBhk}%` } },
+        { title: { [Op.like]: `%${cleanBhk}%` } },
+      ];
+      if (numDigit) {
+        bhkOrs.push({ bedrooms: numDigit }, { bhk: numDigit });
+      }
       andConditions.push({
-        [Op.or]: [
-          { bhk: { [Op.like]: `%${bedroomQuery}%` } },
-          { bedrooms: { [Op.like]: `%${bedroomQuery}%` } },
-        ],
+        [Op.or]: bhkOrs,
       });
     }
 
     if (furnishing && furnishing !== 'all') {
-      where.furnishing = furnishing;
+      const fLower = String(furnishing).toLowerCase().trim();
+      if (fLower === 'furnished' || fLower.includes('fully')) {
+        andConditions.push({
+          [Op.or]: [
+            { furnishing: { [Op.like]: '%Fully furnished%' } },
+            { furnishing: { [Op.like]: '%Fully%' } },
+            { furnishing: 'Furnished' },
+          ],
+        });
+      } else if (fLower.includes('non') || fLower.includes('unfurnish')) {
+        andConditions.push({
+          [Op.or]: [
+            { furnishing: { [Op.like]: '%Non-furnished%' } },
+            { furnishing: { [Op.like]: '%Non%' } },
+            { furnishing: { [Op.like]: '%Unfurnished%' } },
+          ],
+        });
+      } else if (fLower.includes('semi')) {
+        andConditions.push({
+          [Op.or]: [
+            { furnishing: { [Op.like]: '%Semi%' } },
+          ],
+        });
+      } else {
+        where.furnishing = { [Op.like]: `%${furnishing}%` };
+      }
     }
 
     if (constructionStatus && constructionStatus !== 'all') {

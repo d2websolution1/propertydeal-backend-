@@ -25,6 +25,11 @@ const locationSchema = new mongoose.Schema({
     type: [String],
     default: [],
   },
+  // Optional Admin mapping: { [subAreaName]: [townshipName1, townshipName2, ...] }
+  subAreaTownships: {
+    type: mongoose.Schema.Types.Mixed,
+    default: {},
+  },
   isPopular: {
     type: Boolean,
     default: true,
@@ -47,4 +52,3 @@ applyMongoPlugin(locationSchema);
 
 const Location = mongoose.models.Location || mongoose.model('Location', locationSchema);
 export default Location;
-

@@ -91,7 +91,14 @@ export const getEmailConfigStatus = () => {
 /**
  * Send 6-digit OTP email to client
  */
-export const sendOtpEmail = async (email, otp, name = 'Valued Client') => {
+export const sendOtpEmail = async (email, otp, name = 'Valued Client', purpose = 'signup') => {
+  const isReset = purpose === 'reset';
+  const subjectLine = isReset
+    ? `${otp} is your Property Adda Password Reset OTP`
+    : `${otp} is your Property Adda verification code`;
+  const introText = isReset
+    ? 'We received a request to reset the password for your Property Adda account. Please use the following 6-digit One-Time Password (OTP) to set a new password. This OTP is valid for 10 minutes.'
+    : 'Please use the following 6-digit One-Time Password (OTP) to securely verify your Gmail address and complete your account creation on Property Adda. This OTP is valid for 10 minutes.';
   console.log(`\n==================================================`);
   console.log(`📧 [Property Adda Real-time OTP Dispatch]`);
   console.log(`Recipient: ${email}`);
@@ -126,7 +133,7 @@ export const sendOtpEmail = async (email, otp, name = 'Valued Client') => {
         </div>
         <div class="body">
           <p class="greeting">Hello <strong>${name}</strong>,</p>
-          <p class="desc">Please use the following 6-digit One-Time Password (OTP) to securely verify your Gmail address and complete your account creation on Property Adda. This OTP is valid for 10 minutes.</p>
+          <p class="desc">${introText}</p>
           <div class="otp-box">${otp}</div>
           <p class="desc" style="font-size: 12px; color: #64748B;">Please enter this OTP on the registration screen to complete your account setup. If you did not request this verification code, please ignore this email.</p>
         </div>
@@ -149,7 +156,7 @@ export const sendOtpEmail = async (email, otp, name = 'Valued Client') => {
       const { data, error } = await resend.emails.send({
         from: fromEmail,
         to: [email],
-        subject: `${otp} is your Property Adda verification code`,
+        subject: subjectLine,
         html: htmlContent,
       });
 
@@ -177,7 +184,7 @@ export const sendOtpEmail = async (email, otp, name = 'Valued Client') => {
       const info = await transporter.sendMail({
         from: `"Property Adda" <${fromAddress}>`,
         to: email,
-        subject: `${otp} is your Property Adda verification code`,
+        subject: subjectLine,
         html: htmlContent,
       });
       console.log(`✅ Real OTP email successfully delivered via SMTP to: ${email} (MessageID: ${info.messageId})`);

@@ -109,18 +109,46 @@ const DEFAULT_LOCATIONS = [
   },
 ];
 
+const sortAlpha = (arr = []) =>
+  [...new Set((Array.isArray(arr) ? arr : []).map((s) => String(s).trim()).filter(Boolean))].sort((a, b) =>
+    a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' })
+  );
+
+const sortLocationDoc = (loc) => {
+  const obj = typeof loc.toJSON === 'function' ? loc.toJSON() : { ...loc };
+  obj.areas = sortAlpha(obj.areas);
+  obj.townships = sortAlpha(obj.townships);
+  obj.subAreas = sortAlpha(obj.subAreas);
+  if (obj.subAreaTownships && typeof obj.subAreaTownships === 'object') {
+    const sortedMap = {};
+    Object.keys(obj.subAreaTownships)
+      .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }))
+      .forEach((sa) => {
+        sortedMap[sa] = sortAlpha(obj.subAreaTownships[sa]);
+      });
+    obj.subAreaTownships = sortedMap;
+  } else {
+    obj.subAreaTownships = {};
+  }
+  return obj;
+};
+
 export const getPublicLocations = async (req, res) => {
   try {
-    let locations = await Location.find({ status: 'active' }).sort({ order: 1, city: 1 });
+    let locations = await Location.find({ status: 'active' }).sort({ city: 1 });
     if (!locations || locations.length === 0) {
       // Seed default locations
       locations = await Location.create(DEFAULT_LOCATIONS);
     }
 
+    const sortedLocations = locations
+      .map(sortLocationDoc)
+      .sort((a, b) => String(a.city || '').localeCompare(String(b.city || ''), undefined, { sensitivity: 'base' }));
+
     res.json({
       success: true,
-      locations,
-      cities: locations.map(l => l.city),
+      locations: sortedLocations,
+      cities: sortedLocations.map(l => l.city),
     });
   } catch (error) {
     console.error('Error fetching locations:', error);
@@ -130,11 +158,14 @@ export const getPublicLocations = async (req, res) => {
 
 export const getAllLocationsAdmin = async (req, res) => {
   try {
-    let locations = await Location.find().sort({ order: 1, createdAt: -1 });
+    let locations = await Location.find().sort({ city: 1 });
     if (!locations || locations.length === 0) {
       locations = await Location.create(DEFAULT_LOCATIONS);
     }
-    res.json(locations);
+    const sortedLocations = locations
+      .map(sortLocationDoc)
+      .sort((a, b) => String(a.city || '').localeCompare(String(b.city || ''), undefined, { sensitivity: 'base' }));
+    res.json(sortedLocations);
   } catch (error) {
     res.status(500).json({ message: 'Failed to fetch admin locations', error: error.message });
   }
@@ -201,7 +232,7 @@ export const createLocation = async (req, res) => {
 export const updateLocation = async (req, res) => {
   try {
     const { id } = req.params;
-    const { city, state, areas, townships, subAreas, isPopular, status, order } = req.body;
+    const { city, state, areas, townships, subAreas, subAreaTownships, isPopular, status, order } = req.body;
 
     const loc = await Location.findById(id);
     if (!loc) {
@@ -221,7 +252,7 @@ export const updateLocation = async (req, res) => {
       } else if (typeof areas === 'string') {
         areaList = areas.split(',').map(a => a.trim()).filter(Boolean);
       }
-      loc.areas = [...new Set(areaList)];
+      loc.areas = sortAlpha(areaList);
     }
 
     if (townships !== undefined) {
@@ -231,7 +262,7 @@ export const updateLocation = async (req, res) => {
       } else if (typeof townships === 'string') {
         tList = townships.split(',').map(t => t.trim()).filter(Boolean);
       }
-      loc.townships = [...new Set(tList)];
+      loc.townships = sortAlpha(tList);
     }
 
     if (subAreas !== undefined) {
@@ -241,11 +272,16 @@ export const updateLocation = async (req, res) => {
       } else if (typeof subAreas === 'string') {
         sList = subAreas.split(',').map(s => s.trim()).filter(Boolean);
       }
-      loc.subAreas = [...new Set(sList)];
+      loc.subAreas = sortAlpha(sList);
+    }
+
+    if (subAreaTownships !== undefined && typeof subAreaTownships === 'object') {
+      loc.subAreaTownships = subAreaTownships;
+      loc.markModified('subAreaTownships');
     }
 
     await loc.save();
-    res.json(loc);
+    res.json(sortLocationDoc(loc));
   } catch (error) {
     res.status(500).json({ message: 'Failed to update location', error: error.message });
   }
@@ -291,10 +327,22 @@ export const addTownshipToCity = async (req, res) => {
     if (!Array.isArray(loc.townships)) loc.townships = [];
     if (!loc.townships.includes(cleanTownship)) {
       loc.townships.push(cleanTownship);
-      await loc.save();
     }
+    if (req.body.subArea && String(req.body.subArea).trim()) {
+      const sa = String(req.body.subArea).trim();
+      if (!Array.isArray(loc.subAreas)) loc.subAreas = [];
+      if (!loc.subAreas.includes(sa)) loc.subAreas.push(sa);
+      const map = (loc.subAreaTownships && typeof loc.subAreaTownships === 'object') ? { ...loc.subAreaTownships } : {};
+      const existingList = Array.isArray(map[sa]) ? map[sa] : [];
+      if (!existingList.includes(cleanTownship)) {
+        map[sa] = sortAlpha([...existingList, cleanTownship]);
+      }
+      loc.subAreaTownships = map;
+      loc.markModified('subAreaTownships');
+    }
+    await loc.save();
 
-    res.json(loc);
+    res.json(sortLocationDoc(loc));
   } catch (error) {
     res.status(500).json({ message: 'Failed to add township', error: error.message });
   }

@@ -13,6 +13,8 @@ import {
   mobileLogin,
   checkEmailStatus,
   syncAdminRole,
+  sendForgotPasswordOtp,
+  resetPasswordWithOtp,
 } from '../controllers/authController.js';
 import { protect } from '../middleware/authMiddleware.js';
 
@@ -25,6 +27,8 @@ router.post('/mobile-register', mobileRegister);
 router.post('/mobile-login', mobileLogin);
 router.post('/send-otp', sendOtp);
 router.post('/verify-otp', verifyOtp);
+router.post('/forgot-password/send-otp', sendForgotPasswordOtp);
+router.post('/forgot-password/reset', resetPasswordWithOtp);
 router.post('/google-auth', googleAuth);
 router.post('/instant-gmail', instantGmailAuth);
 router.get('/me', protect, getMe);

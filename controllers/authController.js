@@ -473,6 +473,112 @@ export const verifyOtp = async (req, res) => {
   }
 };
 
+// POST /api/auth/forgot-password/send-otp - Send OTP to registered Gmail for Password Reset
+export const sendForgotPasswordOtp = async (req, res) => {
+  try {
+    const { email } = req.body;
+    if (!email || !email.includes('@')) {
+      return res.status(400).json({ success: false, message: 'Please enter a valid Gmail / Email address.' });
+    }
+
+    const cleanEmail = email.toLowerCase().trim();
+    const user = await User.findOne({ email: cleanEmail });
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'No account found with this Gmail address. Please check your email or Create Account.',
+      });
+    }
+
+    if (user.isBlocked) {
+      return res.status(403).json({
+        success: false,
+        message: 'This account is blocked. Please contact support.',
+      });
+    }
+
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const expiresAt = Date.now() + 10 * 60 * 1000;
+
+    otpStore.set(`reset:${cleanEmail}`, {
+      otp,
+      expiresAt,
+      userId: user._id || user.id,
+    });
+
+    console.log(`\n🔑 [PASSWORD RESET OTP GENERATED] Recipient: ${cleanEmail} | OTP: ${otp}\n`);
+
+    const emailResult = await sendOtpEmail(cleanEmail, otp, user.name || 'Valued Client', 'reset');
+
+    if (!emailResult.sent) {
+      return res.status(503).json({
+        success: false,
+        message: `Failed to deliver password reset OTP to ${cleanEmail}: ${emailResult.error || 'Email service error'}.`,
+      });
+    }
+
+    res.json({
+      success: true,
+      message: `A 6-digit password reset OTP has been sent to ${cleanEmail}. Check your Inbox (and Spam folder).`,
+    });
+  } catch (error) {
+    console.error('❌ Error in sendForgotPasswordOtp:', error);
+    res.status(500).json({ success: false, message: 'Failed to send password reset OTP', error: error.message });
+  }
+};
+
+// POST /api/auth/forgot-password/reset - Verify OTP and set a new password
+export const resetPasswordWithOtp = async (req, res) => {
+  try {
+    const { email, otp, newPassword } = req.body;
+
+    if (!email || !otp || !newPassword) {
+      return res.status(400).json({ success: false, message: 'Email, OTP, and new password are required.' });
+    }
+
+    if (String(newPassword).trim().length < 6) {
+      return res.status(400).json({ success: false, message: 'New password must be at least 6 characters long.' });
+    }
+
+    const cleanEmail = email.toLowerCase().trim();
+    const resetKey = `reset:${cleanEmail}`;
+    const storedRecord = otpStore.get(resetKey);
+
+    if (!storedRecord) {
+      return res.status(400).json({ success: false, message: 'No reset OTP requested or OTP expired. Please request a new OTP.' });
+    }
+
+    if (Date.now() > storedRecord.expiresAt) {
+      otpStore.delete(resetKey);
+      return res.status(400).json({ success: false, message: 'Reset OTP has expired. Please request a new one.' });
+    }
+
+    if (storedRecord.otp !== String(otp).trim()) {
+      return res.status(400).json({ success: false, message: 'Invalid OTP code. Please enter the correct 6-digit code.' });
+    }
+
+    const user = await User.findOne({ email: cleanEmail });
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'Account not found.' });
+    }
+
+    const hashedPassword = await bcrypt.hash(String(newPassword).trim(), 10);
+    await User.updateOne({ _id: user._id || user.id }, { $set: { password: hashedPassword } });
+
+    otpStore.delete(resetKey);
+    console.log(`🔐 Password successfully reset via Gmail OTP for: ${cleanEmail}`);
+
+    res.json({
+      success: true,
+      message: 'Password reset successfully! You can now sign in with your new password.',
+    });
+  } catch (error) {
+    console.error('❌ Error in resetPasswordWithOtp:', error);
+    res.status(500).json({ success: false, message: 'Password reset failed', error: error.message });
+  }
+};
+
 // POST /api/auth/google-auth - One-click Google Client Sign In / Sign Up
 export const googleAuth = async (req, res) => {
   try {
