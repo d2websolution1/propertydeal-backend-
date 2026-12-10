@@ -25,6 +25,11 @@ const locationSchema = new mongoose.Schema({
     type: [String],
     default: [],
   },
+  // Optional Admin mapping: { [areaName]: [subAreaName1, subAreaName2, ...] }
+  areaSubAreas: {
+    type: mongoose.Schema.Types.Mixed,
+    default: {},
+  },
   // Optional Admin mapping: { [subAreaName]: [townshipName1, townshipName2, ...] }
   subAreaTownships: {
     type: mongoose.Schema.Types.Mixed,

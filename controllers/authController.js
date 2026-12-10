@@ -731,10 +731,11 @@ export const updateProfile = async (req, res) => {
       name: computedName,
       firstName: firstName !== undefined ? firstName.trim() : user.firstName,
       lastName: lastName !== undefined ? lastName.trim() : user.lastName,
-      phone: phone !== undefined ? phone.trim() : user.phone,
+      // Phone number & account type (Owner / Dealer / Agent) are view-only for non-admin users
+      phone: req.user?.role === 'admin' && phone !== undefined ? phone.trim() : user.phone,
       age: age !== undefined ? (age ? Number(age) : null) : user.age,
       gender: gender !== undefined ? gender : user.gender,
-      userType: userType !== undefined ? userType : user.userType,
+      userType: req.user?.role === 'admin' && userType !== undefined ? userType : user.userType,
       avatar: avatar !== undefined ? avatar : user.avatar,
       companyLogo: companyLogo !== undefined ? companyLogo : user.companyLogo,
       companyName: companyName !== undefined ? companyName.trim() : user.companyName,

@@ -114,22 +114,24 @@ const sortAlpha = (arr = []) =>
     a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' })
   );
 
+const sortNestedMapping = (rawMap) => {
+  if (!rawMap || typeof rawMap !== 'object') return {};
+  const sortedMap = {};
+  Object.keys(rawMap)
+    .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }))
+    .forEach((key) => {
+      sortedMap[key] = sortAlpha(rawMap[key]);
+    });
+  return sortedMap;
+};
+
 const sortLocationDoc = (loc) => {
   const obj = typeof loc.toJSON === 'function' ? loc.toJSON() : { ...loc };
   obj.areas = sortAlpha(obj.areas);
   obj.townships = sortAlpha(obj.townships);
   obj.subAreas = sortAlpha(obj.subAreas);
-  if (obj.subAreaTownships && typeof obj.subAreaTownships === 'object') {
-    const sortedMap = {};
-    Object.keys(obj.subAreaTownships)
-      .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }))
-      .forEach((sa) => {
-        sortedMap[sa] = sortAlpha(obj.subAreaTownships[sa]);
-      });
-    obj.subAreaTownships = sortedMap;
-  } else {
-    obj.subAreaTownships = {};
-  }
+  obj.areaSubAreas = sortNestedMapping(obj.areaSubAreas);
+  obj.subAreaTownships = sortNestedMapping(obj.subAreaTownships);
   return obj;
 };
 
@@ -232,7 +234,7 @@ export const createLocation = async (req, res) => {
 export const updateLocation = async (req, res) => {
   try {
     const { id } = req.params;
-    const { city, state, areas, townships, subAreas, subAreaTownships, isPopular, status, order } = req.body;
+    const { city, state, areas, townships, subAreas, areaSubAreas, subAreaTownships, isPopular, status, order } = req.body;
 
     const loc = await Location.findById(id);
     if (!loc) {
@@ -275,6 +277,11 @@ export const updateLocation = async (req, res) => {
       loc.subAreas = sortAlpha(sList);
     }
 
+    if (areaSubAreas !== undefined && typeof areaSubAreas === 'object') {
+      loc.areaSubAreas = areaSubAreas;
+      loc.markModified('areaSubAreas');
+    }
+
     if (subAreaTownships !== undefined && typeof subAreaTownships === 'object') {
       loc.subAreaTownships = subAreaTownships;
       loc.markModified('subAreaTownships');
@@ -305,7 +312,7 @@ export const addAreaToCity = async (req, res) => {
       await loc.save();
     }
 
-    res.json(loc);
+    res.json(sortLocationDoc(loc));
   } catch (error) {
     res.status(500).json({ message: 'Failed to add area', error: error.message });
   }
@@ -364,10 +371,22 @@ export const addSubAreaToCity = async (req, res) => {
     if (!Array.isArray(loc.subAreas)) loc.subAreas = [];
     if (!loc.subAreas.includes(cleanSubArea)) {
       loc.subAreas.push(cleanSubArea);
-      await loc.save();
     }
+    if (req.body.area && String(req.body.area).trim()) {
+      const targetArea = String(req.body.area).trim();
+      if (!Array.isArray(loc.areas)) loc.areas = [];
+      if (!loc.areas.includes(targetArea)) loc.areas.push(targetArea);
+      const map = (loc.areaSubAreas && typeof loc.areaSubAreas === 'object') ? { ...loc.areaSubAreas } : {};
+      const existingList = Array.isArray(map[targetArea]) ? map[targetArea] : [];
+      if (!existingList.includes(cleanSubArea)) {
+        map[targetArea] = sortAlpha([...existingList, cleanSubArea]);
+      }
+      loc.areaSubAreas = map;
+      loc.markModified('areaSubAreas');
+    }
+    await loc.save();
 
-    res.json(loc);
+    res.json(sortLocationDoc(loc));
   } catch (error) {
     res.status(500).json({ message: 'Failed to add sub-area', error: error.message });
   }
