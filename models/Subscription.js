@@ -26,7 +26,7 @@ const subscriptionSchema = new mongoose.Schema(
     },
     billingCycle: {
       type: String,
-      enum: ['one-time', 'monthly', 'quarterly', 'yearly'],
+      enum: ['one-time', 'monthly', 'quarterly', 'half-yearly', 'yearly'],
       default: 'monthly',
     },
     listingLimit: {

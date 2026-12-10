@@ -5,11 +5,16 @@ import User from '../models/User.js';
 import Enquiry from '../models/Enquiry.js';
 import jwt from 'jsonwebtoken';
 import { sanitizeUser } from './authController.js';
+import { STANDARD_SUBSCRIPTION_PLANS } from './adminBillingController.js';
 
-// GET /api/subscriptions/plans - Public list of active subscription plans
+// GET /api/subscriptions/plans - Public list of active subscription plans (live from MongoDB)
 export const getPublicPlans = async (req, res) => {
   try {
-    const plans = await Subscription.find({ isActive: true }).sort({ price: 1 });
+    const totalCount = await Subscription.countDocuments();
+    if (totalCount === 0) {
+      await Subscription.insertMany(STANDARD_SUBSCRIPTION_PLANS);
+    }
+    const plans = await Subscription.find({ isActive: true }).sort({ price: 1, createdAt: 1 });
     res.json({
       success: true,
       plans,

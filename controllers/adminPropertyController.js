@@ -2,6 +2,7 @@
 import mongoose from 'mongoose';
 import Property from '../models/Property.js';
 import User from '../models/User.js';
+import Subscription from '../models/Subscription.js';
 import { resolvePlanDetails } from '../utils/planHelper.js';
 
 // GET /api/admin/properties?status=&search=&userType=&page=1&limit=12
@@ -111,6 +112,11 @@ export const getAllProperties = async (req, res) => {
       }
     });
 
+    let dbPlans = [];
+    try {
+      dbPlans = await Subscription.find({}).lean();
+    } catch (e) {}
+
     const normalizedProperties = rows.map((r) => {
       const rawOwnerId = (r.owner?._id || r.owner || '').toString();
       const email = (r.ownerEmail || r.contactEmail || r.owner?.email || '').toLowerCase().trim();
@@ -137,7 +143,7 @@ export const getAllProperties = async (req, res) => {
       // Resolve definitive plan details:
       // If user has an activePlan set, ALWAYS prioritize it so admin and user properties show the exact plan!
       const effectivePlanName = matchedUser?.activePlan || existingOwnerObj.activePlan || r.selectedPlan?.name || 'Free Starter (30 Days)';
-      const planInfo = resolvePlanDetails(effectivePlanName, r.selectedPlan?.price, r.selectedPlan?.days);
+      const planInfo = resolvePlanDetails(effectivePlanName, r.selectedPlan?.price, r.selectedPlan?.days, dbPlans);
 
       const selectedPlan = {
         name: planInfo.name,

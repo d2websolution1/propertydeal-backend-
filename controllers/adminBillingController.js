@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import Payment from '../models/Payment.js';
 import Subscription from '../models/Subscription.js';
 import User from '../models/User.js';
+import { resolvePlanFromDb } from '../utils/planHelper.js';
 
 // GET /api/admin/payments
 export const getAllPayments = async (req, res) => {
@@ -153,30 +154,16 @@ export const updatePayment = async (req, res) => {
 
     await payment.save();
 
-    // If payment is completed, auto-activate plan for user
+    // If payment is completed, auto-activate plan for user using live DB plan definition
     if (payment.status === 'completed' && payment.userEmail) {
       try {
         const u = await User.findOne({ email: payment.userEmail.toLowerCase().trim() });
         if (u) {
-          const planStr = (payment.plan || '').toLowerCase();
-          let limit = 2;
-          let days = 30;
-          let featured = 0;
-          let canonicalPlan = 'Free Starter (30 Days)';
-          if (planStr.includes('pro') || planStr.includes('270') || planStr.includes('999')) {
-            canonicalPlan = 'Pro Plan (270 Days)';
-            limit = 30;
-            days = 270;
-            featured = 5;
-          } else if (planStr.includes('gold') || planStr.includes('90') || planStr.includes('499')) {
-            canonicalPlan = 'Gold Plan (90 Days)';
-            limit = 10;
-            days = 90;
-            featured = 2;
-          }
-          u.activePlan = canonicalPlan;
-          u.listingLimit = limit;
-          u.featuredLimit = (u.featuredLimit || 0) + featured;
+          const planInfo = await resolvePlanFromDb(payment.plan, payment.amount);
+          const days = planInfo.days || 30;
+          u.activePlan = planInfo.name;
+          u.listingLimit = planInfo.limit || 2;
+          u.featuredLimit = (u.featuredLimit || 0) + (planInfo.featured || 0);
           u.planExpiresAt = u.planStartedAt
             ? new Date(new Date(u.planStartedAt).getTime() + days * 24 * 60 * 60 * 1000)
             : new Date(Date.now() + days * 24 * 60 * 60 * 1000);
@@ -280,28 +267,15 @@ export const STANDARD_SUBSCRIPTION_PLANS = [
   },
 ];
 
-// GET /api/admin/subscriptions
+// GET /api/admin/subscriptions/plans (Only seeds defaults when collection is empty; preserves all Admin edits/deletes)
 export const getAllSubscriptions = async (req, res) => {
   try {
-    let plans = await Subscription.find({}).sort({ price: 1 });
-
-    // Clean up old legacy plans (1499, 1999, 4999, etc.)
-    await Subscription.deleteMany({
-      $or: [
-        { price: { $in: [1499, 1999, 4999] } },
-        { name: { $regex: /annual|agent plan \(45|pro agent/i } },
-      ],
-    });
-
-    for (const sp of STANDARD_SUBSCRIPTION_PLANS) {
-      await Subscription.findOneAndUpdate(
-        { price: sp.price },
-        { $set: sp },
-        { upsert: true, new: true }
-      );
+    const count = await Subscription.countDocuments();
+    if (count === 0) {
+      await Subscription.insertMany(STANDARD_SUBSCRIPTION_PLANS);
     }
 
-    plans = await Subscription.find({}).sort({ price: 1 });
+    const plans = await Subscription.find({}).sort({ price: 1, createdAt: 1 });
     res.json(plans);
   } catch (error) {
     console.error('Error loading subscriptions:', error);
@@ -309,10 +283,22 @@ export const getAllSubscriptions = async (req, res) => {
   }
 };
 
-// POST /api/admin/subscriptions
+// POST /api/admin/subscriptions/plans
 export const createSubscription = async (req, res) => {
   try {
-    const plan = await Subscription.create(req.body);
+    const plan = await Subscription.create({
+      name: String(req.body.name || '').trim(),
+      tier: req.body.tier || 'silver',
+      targetAudience: req.body.targetAudience || 'All',
+      price: Number(req.body.price) || 0,
+      billingCycle: req.body.billingCycle || 'monthly',
+      listingLimit: Number(req.body.listingLimit) >= 0 ? Number(req.body.listingLimit) : 5,
+      featuredLimit: Number(req.body.featuredLimit) >= 0 ? Number(req.body.featuredLimit) : 0,
+      validityDays: Number(req.body.validityDays) > 0 ? Number(req.body.validityDays) : 30,
+      features: Array.isArray(req.body.features) ? req.body.features : [],
+      badge: String(req.body.badge || '').trim(),
+      isActive: req.body.isActive !== false,
+    });
     res.status(201).json({ success: true, plan });
   } catch (error) {
     console.error('Error creating subscription:', error);
@@ -320,14 +306,38 @@ export const createSubscription = async (req, res) => {
   }
 };
 
-// PUT /api/admin/subscriptions/:id
+// PUT /api/admin/subscriptions/plans/:id
 export const updateSubscription = async (req, res) => {
   try {
-    const plan = await Subscription.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    const updates = {};
+    const fields = ['name', 'tier', 'targetAudience', 'billingCycle', 'features', 'badge', 'isActive'];
+    fields.forEach((f) => {
+      if (req.body[f] !== undefined) updates[f] = req.body[f];
+    });
+    if (req.body.price !== undefined) updates.price = Number(req.body.price) || 0;
+    if (req.body.listingLimit !== undefined) updates.listingLimit = Number(req.body.listingLimit) || 0;
+    if (req.body.featuredLimit !== undefined) updates.featuredLimit = Number(req.body.featuredLimit) || 0;
+    if (req.body.validityDays !== undefined) updates.validityDays = Number(req.body.validityDays) || 30;
+
+    const plan = await Subscription.findByIdAndUpdate(req.params.id, updates, { new: true });
     if (!plan) return res.status(404).json({ message: 'Subscription not found' });
     res.json({ success: true, plan });
   } catch (error) {
     console.error('Error updating subscription:', error);
     res.status(500).json({ message: error.message || 'Failed to update subscription' });
+  }
+};
+
+// DELETE /api/admin/subscriptions/plans/:id
+export const deleteSubscription = async (req, res) => {
+  try {
+    const deleted = await Subscription.findByIdAndDelete(req.params.id);
+    if (!deleted) {
+      return res.status(404).json({ success: false, message: 'Subscription plan not found' });
+    }
+    res.json({ success: true, message: 'Subscription plan deleted successfully' });
+  } catch (error) {
+    console.error('Error deleting subscription:', error);
+    res.status(500).json({ success: false, message: error.message || 'Failed to delete subscription' });
   }
 };

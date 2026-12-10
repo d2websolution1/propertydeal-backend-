@@ -4,7 +4,7 @@ import { Op } from 'sequelize';
 import User from '../models/User.js';
 import Payment from '../models/Payment.js';
 import Property from '../models/Property.js';
-import { resolvePlanDetails } from '../utils/planHelper.js';
+import { resolvePlanFromDb } from '../utils/planHelper.js';
 
 // GET /api/admin/users?search=&role=&page=1&limit=10
 export const getAllUsers = async (req, res) => {
@@ -174,7 +174,7 @@ export const updateUserProfile = async (req, res) => {
             ] : [])
           );
         }
-        const planInfo = resolvePlanDetails(activePlan);
+        const planInfo = await resolvePlanFromDb(activePlan);
         await Property.updateMany(
           { $or: orConditions },
           {
@@ -335,10 +335,10 @@ export const activateUserPlan = async (req, res) => {
     }
 
     const { planName, listingLimit, validityDays, featuredLimit, price } = req.body;
-    const resolvedPlan = resolvePlanDetails(planName || 'Free Starter (30 Days)', price, validityDays);
+    const resolvedPlan = await resolvePlanFromDb(planName || 'Free Starter (30 Days)', price, validityDays);
     const days = Number(validityDays) || resolvedPlan.days || 30;
     const limit = Number(listingLimit) || resolvedPlan.limit || 2;
-    const featured = Number(featuredLimit) || 0;
+    const featured = Number(featuredLimit) >= 0 ? Number(featuredLimit) : (resolvedPlan.featured || 0);
     const chosenPlan = planName || resolvedPlan.name;
     // Start expiry only if user already has a listing, or if admin activates a paid plan
     const hasStarted = Boolean(user.planStartedAt);
@@ -369,7 +369,7 @@ export const activateUserPlan = async (req, res) => {
     user.planExpiresAt = expiresAt;
 
     // Immediately synchronize selectedPlan on all properties posted by this user so Manage Properties & My Listings reflect it
-    const planInfo = resolvePlanDetails(chosenPlan, price, days);
+    const planInfo = await resolvePlanFromDb(chosenPlan, price, days);
     try {
       const userEmail = (user.email || '').toLowerCase().trim();
       const userPhone = (user.phone || '').trim();

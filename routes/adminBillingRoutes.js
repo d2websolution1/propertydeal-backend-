@@ -9,6 +9,7 @@ import {
   getAllSubscriptions,
   createSubscription,
   updateSubscription,
+  deleteSubscription,
 } from '../controllers/adminBillingController.js';
 import { protect, adminOnly } from '../middleware/authMiddleware.js';
 
@@ -26,5 +27,7 @@ router.post('/delete/:id', protect, adminOnly, deletePayment);
 router.get('/plans', protect, adminOnly, getAllSubscriptions);
 router.post('/plans', protect, adminOnly, createSubscription);
 router.put('/plans/:id', protect, adminOnly, updateSubscription);
+router.delete('/plans/:id', protect, adminOnly, deleteSubscription);
+router.post('/plans/:id/delete', protect, adminOnly, deleteSubscription);
 
 export default router;
