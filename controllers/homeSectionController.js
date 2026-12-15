@@ -34,10 +34,21 @@ export const getPublicSections = async (req, res) => {
 
 export const getPublicSectionByKey = async (req, res) => {
   try {
-    const section = await HomeSection.findOne({
-      where: { sectionKey: req.params.key, isActive: true },
+    let section = await HomeSection.findOne({
+      where: { sectionKey: req.params.key },
     });
-    if (!section) return res.status(404).json({ message: 'Section not found' });
+    if (!section) {
+      try {
+        const { seedHomeSections } = await import('../config/db.js');
+        await seedHomeSections();
+        section = await HomeSection.findOne({
+          where: { sectionKey: req.params.key },
+        });
+      } catch (seedErr) {}
+    }
+    if (!section || section.isActive === false) {
+      return res.status(404).json({ message: 'Section not found' });
+    }
     res.json({ ...section.toJSON(), items: parseItems(section.items) });
   } catch (error) {
     res.status(500).json({ message: 'Failed to load section', error: error.message });
@@ -50,9 +61,20 @@ export const getPublicSectionByKey = async (req, res) => {
 
 export const getAllSectionsAdmin = async (req, res) => {
   try {
-    const sections = await HomeSection.findAll({
+    let sections = await HomeSection.findAll({
       order: [['displayOrder', 'ASC'], ['createdAt', 'DESC']]
     });
+    const hasExperts = sections.some((s) => s.sectionKey === 'housing_experts');
+    const hasFooterSearches = sections.some((s) => s.sectionKey === 'footer_popular_searches');
+    if (!hasExperts || !hasFooterSearches) {
+      try {
+        const { seedHomeSections } = await import('../config/db.js');
+        await seedHomeSections();
+        sections = await HomeSection.findAll({
+          order: [['displayOrder', 'ASC'], ['createdAt', 'DESC']]
+        });
+      } catch (seedErr) {}
+    }
     const normalized = sections.map((s) => ({
       ...s.toJSON(),
       items: parseItems(s.items),

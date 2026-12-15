@@ -51,7 +51,7 @@ async function seedInitialData() {
     for (const aEmail of adminEmails) {
       let aUser = await User.findOne({ email: aEmail });
       if (!aUser) {
-        const hashedPassword = await bcrypt.hash('admin123', 10);
+        const hashedPassword = await bcrypt.hash('Admin@shri#1919', 10);
         aUser = await User.create({
           name: 'Property Adda Admin',
           email: aEmail,
@@ -60,7 +60,7 @@ async function seedInitialData() {
           phone: '+91 9672056670',
           isBlocked: false,
         });
-        console.log(`⭐ Seeded admin: ${aEmail} (password: admin123)`);
+        console.log(`⭐ Seeded admin: ${aEmail}`);
       } else {
         // Ensure role is admin and account is active
         if (aUser.role !== 'admin' || aUser.isBlocked) {
@@ -76,7 +76,7 @@ async function seedInitialData() {
     const secondaryAdminEmail = 'admin@property-adda.com';
     const secAdmin = await User.findOne({ email: secondaryAdminEmail, name: 'Property Adda Admin Backup' });
     if (!secAdmin) {
-      const hashedPassword = await bcrypt.hash('admin123', 10);
+      const hashedPassword = await bcrypt.hash('Admin@shri#1919', 10);
       await User.create({
         name: 'Property Adda Admin Backup',
         email: 'backup-admin@property-adda.com',
@@ -600,6 +600,76 @@ async function seedHomeSections() {
             image: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80',
             link: '/plots',
           },
+        ],
+      },
+
+      // ── HOUSING EXPERTS (Commercial & Expert Directory) ──
+      {
+        sectionKey: 'housing_experts',
+        title: 'Housing Experts',
+        subtitle: 'Sellers with complete knowledge about locality and verified listings',
+        page: 'commercial',
+        displayOrder: 4,
+        items: [
+          {
+            id: 'he_1',
+            title: 'Dedhia Realtors',
+            subtitle: '27 years',
+            price: '68',
+            location: 'Juhu, Vile Parle West',
+            badge: 'HOUSING EXPERT',
+            image: 'https://images.unsplash.com/photo-1560179707-f14e90ef3623?w=200&h=200&fit=crop&auto=format',
+            link: '/commercial',
+          },
+          {
+            id: 'he_2',
+            title: 'Sudesh Kapoor',
+            subtitle: '51 years',
+            price: '90',
+            location: 'Cuffe Parade, Colaba',
+            badge: 'HOUSING EXPERT',
+            image: 'https://images.unsplash.com/photo-1633332755192-727a05c4013d?w=200&h=200&fit=crop&auto=format',
+            link: '/commercial',
+          },
+          {
+            id: 'he_3',
+            title: 'Nimeet Parekh',
+            subtitle: '11 years',
+            price: '40',
+            location: 'Worli, Lower Parel',
+            badge: 'HOUSING EXPERT',
+            image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&h=200&fit=crop&auto=format',
+            link: '/commercial',
+          },
+          {
+            id: 'he_4',
+            title: 'Girish Kumar Dubey',
+            subtitle: '10 years',
+            price: '39',
+            location: 'Naigaon East, Vajulsar',
+            badge: 'HOUSING EXPERT',
+            image: 'https://images.unsplash.com/photo-1568602471122-7832951cc4c5?w=200&h=200&fit=crop&auto=format',
+            link: '/commercial',
+          },
+        ],
+      },
+
+      // ── FOOTER POPULAR SEARCHES (Keyword + Link managed by Admin) ──
+      {
+        sectionKey: 'footer_popular_searches',
+        title: 'Footer Popular Searches',
+        subtitle: 'Keywords and custom links displayed in the website Footer Popular Searches bar',
+        page: 'footer',
+        displayOrder: 1,
+        items: [
+          { id: 'fps_1', title: 'Flats in Mumbai', link: '/?q=Mumbai' },
+          { id: 'fps_2', title: 'Flats in Delhi NCR', link: '/?q=Delhi' },
+          { id: 'fps_3', title: 'Properties in Noida', link: '/?q=Noida' },
+          { id: 'fps_4', title: 'Flats in Greater Noida West', link: '/?q=Greater+Noida' },
+          { id: 'fps_5', title: 'Properties in Gurgaon', link: '/?q=Gurgaon' },
+          { id: 'fps_6', title: 'Apartments in Bengaluru', link: '/?q=Bengaluru' },
+          { id: 'fps_7', title: 'Homes in Pune', link: '/?q=Pune' },
+          { id: 'fps_8', title: 'Plots on Yamuna Expressway', link: '/plots' },
         ],
       },
 

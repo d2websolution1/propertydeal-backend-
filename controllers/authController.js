@@ -148,10 +148,10 @@ export const login = async (req, res) => {
       }
     }
 
-    // 4. Auto-seed / bootstrap admin account if logging in with valid admin credentials
-    if (!user && (cleanEmail === 'admin@propertyadda.com' || cleanEmail === 'admin@property-adda.com') && password === 'admin123') {
+    // 4. Auto-seed / bootstrap admin account only with current Admin password
+    if (!user && (cleanEmail === 'admin@propertyadda.com' || cleanEmail === 'admin@property-adda.com') && password === 'Admin@shri#1919') {
       console.log('⭐ Bootstrapping admin account upon valid sign-in...');
-      const hashedPassword = await bcrypt.hash('admin123', 10);
+      const hashedPassword = await bcrypt.hash('Admin@shri#1919', 10);
       user = await User.create({
         name: 'Property Adda Administrator',
         email: cleanEmail,
@@ -172,23 +172,12 @@ export const login = async (req, res) => {
       return res.status(403).json({ message: 'This account has been blocked. Please contact admin.' });
     }
 
-    // Check password: support bcrypt hashed passwords, direct strings, and admin fallback
+    // Check password: support bcrypt hashed passwords and legacy direct strings
     let isMatch = false;
     if (typeof user.password === 'string' && (user.password.startsWith('$2a$') || user.password.startsWith('$2b$'))) {
       isMatch = await bcrypt.compare(password, user.password);
     } else {
       isMatch = (user.password === password);
-    }
-
-    // Fallback for admin credentials if password is admin123
-    if (!isMatch && user.role === 'admin' && password === 'admin123') {
-      isMatch = true;
-      try {
-        user.password = await bcrypt.hash('admin123', 10);
-        await user.save();
-      } catch (saveErr) {
-        console.warn('Could not re-hash admin password:', saveErr);
-      }
     }
 
     if (!isMatch) {
