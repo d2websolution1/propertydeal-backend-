@@ -673,6 +673,107 @@ async function seedHomeSections() {
         ],
       },
 
+      // ── HERO BANNER SLIDES (ALL PAGES - ADMIN CONTROLLED) ──
+      {
+        sectionKey: 'hero_slides_buy',
+        title: 'Hero Banner Slides (Homepage)',
+        subtitle: 'Edit title, badge, link and upload banner image for Homepage top slider',
+        page: 'homepage',
+        displayOrder: 0,
+        items: [
+          {
+            id: 'hs_buy_1',
+            title: 'Find Your Perfect Property',
+            subtitle: 'Plots, homes and investment properties',
+            ctaText: 'Explore',
+            link: '/?purpose=sale#live-properties',
+            badge: 'FOR SALE & INVESTMENT',
+            image: 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?auto=format&fit=crop&w=1600&q=80',
+          },
+          {
+            id: 'hs_buy_2',
+            title: 'Find Your Perfect Rental Home',
+            subtitle: 'Explore homes and commercial spaces',
+            ctaText: 'Explore',
+            link: '/rent?purpose=rent#live-properties',
+            badge: 'FOR RENT & COMMERCIAL',
+            image: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1600&q=80',
+          },
+        ],
+      },
+      {
+        sectionKey: 'hero_slides_rent',
+        title: 'Hero Banner Slides (Rent Page)',
+        subtitle: 'Edit title, badge, link and upload banner image for Rent Page top slider',
+        page: 'rent',
+        displayOrder: 0,
+        items: [
+          {
+            id: 'hs_rent_1',
+            title: 'Find Your Perfect Rental Home',
+            subtitle: 'Explore homes and commercial spaces',
+            ctaText: 'Explore',
+            link: '/rent?purpose=rent#live-properties',
+            badge: 'FOR RENT & COMMERCIAL',
+            image: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1600&q=80',
+          },
+        ],
+      },
+      {
+        sectionKey: 'hero_slides_commercial',
+        title: 'Hero Banner Slides (Commercial Page)',
+        subtitle: 'Edit title, badge, link and upload banner image for Commercial Page top slider',
+        page: 'commercial',
+        displayOrder: 0,
+        items: [
+          {
+            id: 'hs_comm_1',
+            title: 'High Footfall Retail Shops & Showrooms',
+            subtitle: 'Ground floor retail spaces in top commercial malls with assured rental yields',
+            ctaText: 'Explore',
+            link: '/commercial#live-properties',
+            badge: 'HIGH FOOTFALL',
+            image: 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1600&q=80',
+          },
+        ],
+      },
+      {
+        sectionKey: 'hero_slides_plots',
+        title: 'Hero Banner Slides (Plots Page)',
+        subtitle: 'Edit title, badge, link and upload banner image for Plots Page top slider',
+        page: 'plots',
+        displayOrder: 0,
+        items: [
+          {
+            id: 'hs_plots_1',
+            title: 'Yamuna Expressway (YEIDA) Authority Plots',
+            subtitle: 'Sectors 18 & 20 plots within 15 minutes of Noida International Airport (Jewar)',
+            ctaText: 'Explore',
+            link: '/plots#live-properties',
+            badge: 'NEAR AIRPORT',
+            image: 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1600&q=80',
+          },
+        ],
+      },
+      {
+        sectionKey: 'hero_slides_pg',
+        title: 'Hero Banner Slides (PG / Co-Living Page)',
+        subtitle: 'Edit title, badge, link and upload banner image for PG / Co-Living Page top slider',
+        page: 'pg',
+        displayOrder: 0,
+        items: [
+          {
+            id: 'hs_pg_1',
+            title: 'Premium Student & Professional PG',
+            subtitle: 'Fully air-conditioned rooms, attached washrooms, 3 hot meals & biometric entry',
+            ctaText: 'Explore',
+            link: '/pg-co-living#live-properties',
+            badge: 'ALL MEALS INCLUDED',
+            image: 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1600&q=80',
+          },
+        ],
+      },
+
       // ── PG / CO-LIVING PAGE SECTIONS ──
       {
         sectionKey: 'pg_handpicked_collections',

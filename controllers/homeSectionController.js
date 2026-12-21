@@ -66,7 +66,8 @@ export const getAllSectionsAdmin = async (req, res) => {
     });
     const hasExperts = sections.some((s) => s.sectionKey === 'housing_experts');
     const hasFooterSearches = sections.some((s) => s.sectionKey === 'footer_popular_searches');
-    if (!hasExperts || !hasFooterSearches) {
+    const hasHeroSlides = sections.some((s) => s.sectionKey === 'hero_slides_buy');
+    if (!hasExperts || !hasFooterSearches || !hasHeroSlides) {
       try {
         const { seedHomeSections } = await import('../config/db.js');
         await seedHomeSections();

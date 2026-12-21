@@ -483,7 +483,15 @@ export const getPropertyById = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Property not found' });
     }
 
+    // Increment property viewsCount in MongoDB when viewed
+    try {
+      await Property.updateOne({ _id: property._id }, { $inc: { viewsCount: 1 } });
+    } catch (viewErr) {
+      console.warn('Could not increment viewsCount:', viewErr.message);
+    }
+
     const obj = typeof property.toJSON === 'function' ? property.toJSON() : (property.toObject ? property.toObject() : { ...property });
+    obj.viewsCount = (Number(obj.viewsCount) || 0) + 1;
     const sizeVal = Number(obj.areaSqft || obj.size);
     const priceVal = Number(obj.price);
     if (priceVal && sizeVal && sizeVal > 0) {
